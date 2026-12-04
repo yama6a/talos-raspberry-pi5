@@ -9,7 +9,7 @@ source "${SCRIPT_DIR}/common.sh"
 
 # ---- knobs ----
 # renovate: datasource=docker
-ALPINE_IMAGE="alpine:3.24" # macOS cannot loop-mount Linux filesystems, so the checks run in here
+ALPINE_IMAGE="alpine:3.25" # macOS cannot loop-mount Linux filesystems, so the checks run in here
 MIN_BYTES=50000000         # a plausible compressed image is between these two
 MAX_BYTES=600000000
 
