@@ -260,7 +260,6 @@ stage_kernel_config_assets
 
 port_overlay_to_machinery
 build_overlay
-stub_dp_mocking
 mirror_dockerfile_frontend
 build_installer_and_image
 
