@@ -25,7 +25,7 @@ SRCSERVER_IMAGE="nginx:alpine"
 PI_MODULES=(kernel/drivers/hwmon/rp1-adc.ko) # the fragment's `=m` drivers. Talos ships only listed modules
 
 # ---- state ----
-# GMAKE, TALOS_MK, CHK, PKGS_PATCH_SKIP, SRCDIR, KSHA256, KSHA512 and BAKEINS come from preflight.sh.
+# GMAKE, TALOS_MK, CHK, PKGS_PATCH_SKIP, SRCDIR, KSHA256, KSHA512, BAKEINS and BAKEOUTS come from preflight.sh.
 PKGS_TAG="" # set by resolve_kernel_image_refs
 KIMG=""
 KERNEL_CACHE_REF=""

@@ -66,7 +66,6 @@ enumerate it.
 On this image, RP1 comes up through the fork's own drivers:
 
 ```
-rp1_pci 0002:01:00.0: probe with driver rp1_pci failed with error -22
 rp1 0002:01:00.0: chip_id 0x20001927
 rp1-firmware rp1_firmware: RP1 Firmware version ...
 macb 1f00100000.ethernet eth0: Cadence GEM rev 0x00070109
@@ -74,8 +73,9 @@ macb 1f00100000.ethernet end0: Link is Up - 1Gbps/Full
 ```
 
 - So `MFD_RP1` and `FIRMWARE_RP1` are in use here.
-- The `rp1_pci` failure is harmless. The fork carries a legacy `rp1-pci` driver and the newer `rp1` MFD. The
-  legacy one loses, and the working one binds after it.
+- The fork also carries the mainline `rp1_pci` driver (`MISC_RP1`). The fragment turns it off. It fails
+  against the fork's DTBs, and from linux 6.18.65 its failure path resets the board. See
+  [#74](https://github.com/yama6a/talos-raspberry-pi5/issues/74).
 - The overlay's `internal/base/pkg.yaml` takes `/dtb` from the kernel image it gets. So the device tree
   always follows the kernel, and a stock Talos kernel gets vanilla DTBs.
 - Whether the vanilla RP1 bring-up works on this hardware is unknown, because the U-Boot failure stopped the
