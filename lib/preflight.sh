@@ -25,7 +25,8 @@ LOCAL_PATCH_SLUGS="" # set by derive_paths, one slug per kernel/patches/*.patch
 SRCDIR=""            # set by fetch_kernel_source
 KSHA256=""
 KSHA512=""
-BAKEINS="" # set by stage_kernel_config
+BAKEINS=""  # set by stage_kernel_config
+BAKEOUTS="" # set by stage_kernel_config
 
 derive_paths() {
   TALOS_MK="${REPO_ROOT}/build/Makefile.talos"
@@ -118,6 +119,8 @@ stage_kernel_config() {
   # Read from the fragment so the two cannot drift: every `CONFIG_X=y` and `=m` line becomes an assertion inside
   # the build container, checked after olddefconfig reconciles the merge.
   BAKEINS="$(grep -oE '^CONFIG_[A-Z0-9_]+=[ym]' "${REPO_ROOT}/kernel/pi5-rpi.fragment" | tr '\n' ' ')"
+  # Every `# CONFIG_X is not set` line becomes an assertion that .config has no `CONFIG_X=` line.
+  BAKEOUTS="$(sed -nE 's/^# (CONFIG_[A-Z0-9_]+) is not set$/\1/p' "${REPO_ROOT}/kernel/pi5-rpi.fragment" | tr '\n' ' ')"
 }
 
 # Add the rpi-tree fixes in kernel/patches to pkgs' patch dir. pkgs applies that dir in sorted order, so the 9
@@ -175,15 +178,16 @@ replay_kernel_patches() {
   done
 }
 
-# Merge the fragment, reconcile with olddefconfig, then verify every bake-in before compiling, so an unmet
+# Merge the fragment, reconcile with olddefconfig, then verify every bake-in and bake-out before compiling, so an unmet
 # dependency fails in seconds rather than after a 40-minute build.
 inject_config_merge() {
-  python3 - "$CHK/pkgs/kernel/build/pkg.yaml" "$BAKEINS" << 'PY'
+  python3 - "$CHK/pkgs/kernel/build/pkg.yaml" "$BAKEINS" "$BAKEOUTS" << 'PY'
 import sys
-p,bakeins=sys.argv[1],sys.argv[2].split()
+p,bakeins,bakeouts=sys.argv[1],sys.argv[2].split(),sys.argv[3].split()
 s=open(p).read()
 anchor="        cp -v /pkg/config-${CARCH} .config\n        cp -v /pkg/certs/* certs/\n"
 checks=" \\\n            ".join(bakeins)
+offchecks=" \\\n            ".join(bakeouts)
 block=anchor+f'''        if [ "${{CARCH}}" = "arm64" ] && [ -f /pkg/pi5-rpi.fragment ]; then
           cat /pkg/pi5-rpi.fragment >> .config
           make ARCH="${{ARCH}}" LLVM=1 olddefconfig
@@ -191,7 +195,10 @@ block=anchor+f'''        if [ "${{CARCH}}" = "arm64" ] && [ -f /pkg/pi5-rpi.frag
             {checks} ; do
             grep -qx "$s" .config || {{ echo "BAKE-IN MISSING: $s"; exit 1; }}
           done
-          grep -qx '# CONFIG_ARM64_16K_PAGES is not set' .config || {{ echo "ERROR: 16K pages set"; exit 1; }}
+          for s in \\
+            {offchecks} ; do
+            if grep -q "^$s=" .config; then echo "BAKE-OUT SET: $s"; exit 1; fi
+          done
           echo ">> Pi 5 kernel config reconciled and bake-ins verified"
         fi
 '''

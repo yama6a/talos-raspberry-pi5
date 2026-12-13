@@ -4,8 +4,9 @@
 #
 # Only the RP1 block below and the NVMe line actually differ from the stock Talos config. Everything else is
 # an assertion: stock already sets it, and we re-state it so an upstream config change cannot drop it
-# silently. Every `=y` line here is re-checked after olddefconfig, so an unmet dependency fails the build
-# early rather than shipping a kernel that quietly lost a driver. See docs/kernel.md.
+# silently. Every `=y` and `=m` line here is re-checked after olddefconfig, so an unmet dependency fails the
+# build early rather than shipping a kernel that quietly lost a driver. Every `is not set` line is re-checked
+# too, so a `select` cannot turn the symbol back on. See docs/kernel.md.
 
 # Stock Talos arm64 is already 4K. Asserted because the kernel SOURCE is a Pi tree, whose own
 # bcm2712_defconfig is 16K, and some storage software does not cope with 16K.
@@ -20,6 +21,11 @@ CONFIG_FIRMWARE_RP1=y
 CONFIG_COMMON_CLK_RP1_SDIO=y
 CONFIG_BCM2712_IOMMU=y
 CONFIG_PWM_RP1=y
+
+# Stock Talos builds the mainline RP1 driver (rp1_pci). It probes before MFD_RP1 and always fails against the
+# fork's DTBs. From linux 6.18.65 its failure path resets the board, so the node boot-loops. See #74.
+# bcm2712_defconfig leaves it off too.
+# CONFIG_MISC_RP1 is not set
 
 # Rest of the RP1 and BCM2712 bring-up, already set by stock Talos. Asserted alongside the six above so a
 # partial regression is as loud as a total one.

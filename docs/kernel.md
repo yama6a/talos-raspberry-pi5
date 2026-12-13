@@ -51,6 +51,8 @@ Procedures, including resolving a kernel by hand, are in the [build runbook](run
 - `kernel/pi5-rpi.fragment` layers over pkgs' stock arm64 config. `make olddefconfig` fills in the rest.
 - Most of its lines only restate what stock already sets. The build re-checks every `=y` and `=m` line after
   `olddefconfig`, so an upstream config change cannot drop a driver without failing the build.
+- It turns off one driver that stock builds: `MISC_RP1`, the mainline RP1 driver. It fails against the fork's
+  DTBs, and from linux 6.18.65 that failure resets the board. The build also re-checks every `is not set` line.
 - Talos puts only the modules named in its `hack/modules-arm64.txt` into the image. `PI_MODULES` in
   `lib/build.sh` adds the fragment's `=m` drivers to that list, and the build fails if one was not built.
   udev loads each module when its device appears.
