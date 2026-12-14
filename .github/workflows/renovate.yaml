@@ -1,9 +1,10 @@
-# Self-hosted Renovate. Reads /renovate.json5 from the cloned repo automatically.
+# Self-hosted Renovate. It reads /renovate.json5 from the cloned repo.
 name: Renovate
 
 on:
   schedule:
-    # Non-majors turn on GitHub's auto-merge and land on green. Majors get a Copilot backward-compatibility check.
+    # Opens PRs. A non-major PR turns on GitHub auto-merge and merges when CI passes. A major PR gets a
+    # Copilot backward-compatibility check.
     - cron: "13 5 * * *"
   workflow_dispatch:
     inputs:
@@ -13,7 +14,7 @@ on:
         type: choice
         options: [info, debug]
       dryRun:
-        description: Dry run (extract + plan, open no PRs)
+        description: Dry run. Extract and plan, but open no PRs
         default: false
         type: boolean
 
