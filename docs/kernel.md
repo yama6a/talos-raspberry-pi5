@@ -5,7 +5,7 @@ Procedures, including resolving a kernel by hand, are in the [build runbook](run
 ## Why a fork kernel
 
 - The image uses the `raspberrypi/linux` fork because it is the configuration known to boot these boards.
-  Nobody has proven that it is still necessary.
+  Apart from fan control, nobody has proven that it is still necessary.
 - Vanilla Linux drives the Pi 5 wired NIC from 6.18 on, and stock Talos turns it on.
 - Vanilla and the fork bring RP1 up by different routes. RP1 is the Pi 5 south bridge that the NIC, USB and
   GPIO hang off.
@@ -19,7 +19,8 @@ Procedures, including resolving a kernel by hand, are in the [build runbook](run
 - The overlay compiles its device tree from whatever kernel image it gets. So kernel and DTB always match,
   and a swap to vanilla is cheap. The open question is whether the vanilla RP1 bring-up works on this
   hardware. [FUTURE_WORK.md](../FUTURE_WORK.md) has the test that settles it.
-- The gap that is proven is U-Boot, not the kernel. See [upstream.md](upstream.md).
+- The one proven reason for the fork is fan control. `PWM_RP1` exists only there. The other proven gap is
+  U-Boot, not the kernel. See [upstream.md](upstream.md).
 - Talos builds its kernel with hardened clang and ThinLTO and welds it into the initramfs and installer. So a
   foreign kernel cannot be dropped in. The build runs Talos's own kernel recipe with the source swapped.
 

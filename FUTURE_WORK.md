@@ -1,23 +1,23 @@
 # Future work
 
-The goal of this repo is to stop existing. One upstream gap keeps it alive. When it closes, a Talos release
+The goal of this repo is to stop existing. Two upstream gaps keep it alive. When they close, a Talos release
 plus an Image Factory schematic ID replaces everything here. The evidence is in [docs/upstream.md](docs/upstream.md).
 
-## The blocker
+## The blockers
 
-- The official `rpi_5` overlay ships a U-Boot with no `brcm,bcm2712-pcie` driver, so U-Boot cannot read the
-  NVMe it was loaded from.
-- Upstream U-Boot has the driver from v2026.07. The overlay has not moved there, because its own NVMe patches
-  do not apply to it.
-- Everything else this build does is obsolete, a consequence of the custom kernel, or config anyone can set.
+| Blocker | Closes when |
+|---|---|
+| The U-Boot in the official `rpi_5` overlay hangs on an NVMe boot on D0 boards | the overlay ships [#117](https://github.com/siderolabs/sbc-raspberrypi/pull/117) or U-Boot 2027.01, and a Talos release uses that overlay |
+| Stock Talos has no RP1 PWM driver, so it cannot control the fan | the driver lands in Linux and Talos enables it. Or you accept a fan at full speed |
+
+Everything else this build does is a consequence of the custom kernel, or config anyone can set.
 
 ## Why test
 
 - A pass on your board lets you drop the custom kernel build for a schematic ID.
-- The overlay's U-Boot bump ([#33](https://github.com/siderolabs/sbc-raspberrypi/pull/33)) waits on
-  rebasing the NVMe patches. The maintainer's stated blocker on
-  [#96](https://github.com/siderolabs/sbc-raspberrypi/issues/96) is test reports on both D0 and D1 BCM2712
-  stepping. A tested report on either stepping is the most useful thing a reader can contribute.
+- The maintainer's stated blocker on [#96](https://github.com/siderolabs/sbc-raspberrypi/issues/96) is test
+  reports on both D0 and D1 BCM2712 stepping. A tested report on either stepping is the most useful thing a
+  reader can contribute.
 
 ## Test plan
 
@@ -26,8 +26,8 @@ U-Boot.
 
 ### Step 1: prove the vanilla kernel path on SD
 
-The official U-Boot has `brcm,bcm2712-sdhci`, so it can boot from SD. That tests the vanilla kernel, the
-vanilla DTBs and the vanilla RP1 ethernet path without U-Boot's PCIe.
+Use Talos 1.15 or later. The official U-Boot has `brcm,bcm2712-sdhci`, so it can boot from SD. That tests the
+vanilla kernel, the vanilla DTBs and the vanilla RP1 ethernet path without U-Boot's PCIe.
 
 1. Build a factory image from a schematic with the official overlay, both extensions and the radios off:
 
@@ -61,28 +61,32 @@ vanilla DTBs and the vanilla RP1 ethernet path without U-Boot's PCIe.
 If `end0` does not come up, the move off this repo is blocked, and the test cost nothing. Post the console
 output on the Pi 5 ethernet issues. Nobody in those threads has a console.
 
-### Step 2: fix U-Boot, only if step 1 passed
+### Step 2: boot from NVMe, only if step 1 passed
 
-1. Fork `siderolabs/sbc-raspberrypi`. Set `uboot_version` in `Pkgfile` to v2026.07 or later.
-2. Rebase `artifacts/u-boot/patches/0005` to `0008` onto it. From v2026.10, first try dropping `0006` and
-   `0007`, because upstream `09b1c0f9` does the same address translation.
-3. Build an image with the stock Talos imager and that overlay, with no kernel build:
+1. Check which U-Boot the overlay for your Talos version builds:
+
+   ```bash
+   curl -s https://factory.talos.dev/version/<talos version>/overlays/official | jq -r '.[] | select(.name == "rpi_5").ref'
+   curl -s https://raw.githubusercontent.com/siderolabs/sbc-raspberrypi/<overlay version>/Pkgfile | grep uboot_version
+   ```
+
+2. If it is 2027.01 or later, or the overlay contains #117, write the image from step 1 to the NVMe. Boot from
+   it and run the checks from step 1.
+3. If not, build the overlay from the #117 branch, then an image with the stock Talos imager and that overlay:
 
    ```
    ghcr.io/siderolabs/imager:<talos version>  rpi5 --arch arm64 \
-     --overlay-name=rpi_5 --overlay-image=<your overlay fork> \
+     --overlay-name=rpi_5 --overlay-image=<your overlay build> \
      --system-extension-image=... --system-extension-image=...
    ```
 
-4. Write it to the NVMe, boot from it, and run the checks from step 1.
-
-`installers/rpi_5` keeps copying `rpi_generic/u-boot.bin`. That binary is the one that gains the driver.
+   Write it to the NVMe, boot from it, and run the checks from step 1.
 
 ### Step 3: report the result
 
 Name the BCM2712 stepping. It separates two failures:
 
-- **No NVMe boot at all**: `brcm,bcm2712-pcie` is missing. Every stepping.
+- **No NVMe boot at all**: `brcm,bcm2712-pcie` is missing, as in every overlay before v0.3.0. Every stepping.
 - **A hang at the U-Boot splash, or a kernel panic in `brcmuart_init`**: reported only on D0, which
   [#97](https://github.com/siderolabs/sbc-raspberrypi/pull/97) identifies as board revision `e04171`.
 
@@ -96,7 +100,7 @@ grep Revision /proc/cpuinfo                        # the revision code, for exam
 Any Talos release at or above the overlay's `MinVersion` works. Image Factory offers `rpi_5` only from there.
 
 Post on [#96](https://github.com/siderolabs/sbc-raspberrypi/issues/96) or
-[#33](https://github.com/siderolabs/sbc-raspberrypi/pull/33) with the revision code, the U-Boot version, SD
+[#117](https://github.com/siderolabs/sbc-raspberrypi/pull/117) with the revision code, the U-Boot version, SD
 or NVMe, and the Talos version.
 
 ## What goes when this lands

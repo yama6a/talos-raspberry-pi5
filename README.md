@@ -5,12 +5,12 @@ release ships a raw disk image for the first install and an installer image for 
 
 ## Why this exists
 
-- Talos publishes no Pi 5 image, and the official `rpi_5` overlay cannot boot one from NVMe.
-- Its U-Boot has no BCM2712 PCIe driver, so it cannot read the disk the firmware loaded it from. Boot stops
-  before Linux starts.
-- This build pairs a `raspberrypi/linux` kernel with the community overlay, whose Pi 5 U-Boot has that driver.
-- Upstream U-Boot has the driver too. The official overlay does not build that U-Boot yet, so the official
-  image stays SD-only. Closing that gap is upstream's job.
+- Talos publishes no Pi 5 image, and the official `rpi_5` overlay does not boot every Pi 5 from NVMe.
+- On Talos 1.14 its U-Boot has no BCM2712 PCIe driver, so it cannot read the disk the firmware loaded it from.
+  On Talos 1.15 it has the driver, but hangs on boards with the newer D0 version of the chip.
+- Stock Talos has no driver for the Pi 5 fan header, so it cannot control the fan.
+- This build pairs a `raspberrypi/linux` kernel, which has the fan driver, with the community overlay, whose
+  U-Boot boots from NVMe.
 
 Booting from an SD card? The official overlay may work for you and costs far less maintenance. Use it. The
 audit of what upstream has caught up on is in [docs/upstream.md](docs/upstream.md), and the plan to retire this

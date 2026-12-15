@@ -1,15 +1,18 @@
 # Why this repo exists
 
-One upstream gap keeps this build alive. This is the audit and its evidence, so nobody has to redo it.
+Two upstream gaps keep this build alive. This is the audit and its evidence, so nobody has to redo it.
 
-## The gap
+## The gaps
 
-- The Pi 5 boots from NVMe. U-Boot has to load the next stage from that same NVMe.
-- The U-Boot in the official `rpi_5` overlay has no BCM2712 PCIe driver. So it cannot read the disk the
-  firmware just loaded it from, and boot stops before Linux starts.
-- The kernel is not the reason.
+| Gap | Talos 1.14, overlay v0.2.2 | Talos 1.15 rc.0, overlay v0.3.0 |
+|---|---|---|
+| NVMe boot | no. U-Boot 2026.01 has no BCM2712 PCIe driver, so it cannot read the disk the firmware loaded it from | partly. U-Boot 2026.10 has the driver, but hangs at its splash screen on boards with the D0 stepping of the BCM2712 |
+| fan control | no. Vanilla Linux has no RP1 PWM driver, so the Active Cooler does not spin | no |
 
-## The test that showed it
+- The NVMe gap decides whether a node boots at all. The fan gap has a workaround without speed control.
+- Image Factory picks the overlay version by Talos version. So a 1.14 node cannot get overlay v0.3.0 there.
+
+## The test that showed the U-Boot gap
 
 An HA node was upgraded to an Image Factory image with `overlay: rpi_5` plus `siderolabs/iscsi-tools` and
 `siderolabs/util-linux-tools`. The upgrade itself did the right things:
@@ -32,23 +35,20 @@ nc -vz <node> 50000 -> no route to host
 - Before trying this on a node you care about: a replaced node needs its stale etcd member removed and its
   node-local PVCs deleted.
 
-## Root cause
+## Root cause on Talos 1.14
 
 - `installers/rpi_5` in the official overlay copies `arm64/u-boot/rpi_generic/u-boot.bin` to
-  `/boot/EFI/u-boot.bin`. That is the only U-Boot in the overlay, built from the Pi 4-era
-  `rpi_arm64_defconfig`.
-- The overlay builds a U-Boot release whose `pcie_brcmstb.c` matches only `brcm,bcm2711-pcie`.
+  `/boot/EFI/u-boot.bin`. That is the only U-Boot in the overlay, built from `rpi_arm64_defconfig`.
+- In overlay v0.2.2, the `pcie_brcmstb.c` of that U-Boot matches only `brcm,bcm2711-pcie`.
 
-| Binding | community `talos-rpi5/u-boot` | official overlay's U-Boot | upstream U-Boot from v2026.07 |
+| Binding | community `talos-rpi5/u-boot` | overlay v0.2.2, U-Boot 2026.01 | overlay v0.3.0, U-Boot 2026.10 |
 |---|---|---|---|
 | `brcm,bcm2712` | yes | yes | yes |
 | `brcm,bcm2712-pm` | yes | yes | yes |
 | `brcm,bcm2712-sdhci` | yes | yes | yes |
 | `brcm,bcm2712-pcie` | yes | no | yes |
 
-- Upstream U-Boot has the driver from v2026.07, under `CONFIG_PCI_BRCMSTB`, which `rpi_arm64_defconfig`
-  already sets. No `rpi_5_defconfig` is needed.
-- `sdhci` is present. That is why the official overlay boots from an SD card and not from NVMe.
+- `sdhci` is present in all three. That is why the official overlay boots from an SD card.
 
 Where the boot chain stops:
 
@@ -58,8 +58,25 @@ Where the boot chain stops:
 3. No driver claims `brcm,bcm2712-pcie`, so U-Boot cannot see the NVMe.
 4. Boot halts in U-Boot. No kernel, no NIC, no ARP.
 
-The overlay's `0002-rpi-add-NVMe-to-boot-order.patch` puts NVMe in the boot order. U-Boot just cannot
-enumerate it.
+## The D0 hang on Talos 1.15
+
+- U-Boot 2026.10 finds the NVMe controller, but misses the DMA address ranges in the Pi 5 device tree. Boot
+  stops at the U-Boot prompt.
+- U-Boot commit [`3f37989a`](https://github.com/u-boot/u-boot/commit/3f37989add093d03869b143249f7c4268e87c75c)
+  fixes that. U-Boot 2027.01-rc4 has it, 2026.10 does not.
+- [sbc-raspberrypi#117](https://github.com/siderolabs/sbc-raspberrypi/pull/117) adds that commit to the overlay.
+  Its author booted a D0 board from NVMe with the patch, and with 2027.01-rc4. The stock 1.15.0-beta.1 image
+  hung on the same board.
+- How overlay v0.3.0 behaves on a Pi 5 with another stepping is unknown.
+
+## The fan
+
+- This build gets fan control from `PWM_RP1`, a driver that only the fork has. The vanilla driver is still a
+  patch series on the kernel mailing list.
+- The Talos maintainers said in [pkgs#1655](https://github.com/siderolabs/pkgs/pull/1655) that they take no
+  out-of-tree driver. They could backport it once it lands in linux-next or a release candidate.
+- Without the driver, a privileged pod can hold the fan pin low. The fan then runs at full speed, with no speed
+  control and no rpm reading. See [sbc-raspberrypi#90](https://github.com/siderolabs/sbc-raspberrypi/issues/90).
 
 ## Kernel and DTB move together
 
@@ -85,7 +102,8 @@ macb 1f00100000.ethernet end0: Link is Up - 1Gbps/Full
 
 | Part | Status | Why |
 |---|---|---|
-| community U-Boot, through the community overlay | required | the only shipped U-Boot with `brcm,bcm2712-pcie` |
+| community U-Boot, through the community overlay | required | the only shipped U-Boot that boots a D0 board from NVMe |
+| fork kernel with `PWM_RP1` | required for fan control | vanilla has no RP1 PWM driver |
 | fork kernel with `MFD_RP1`, `FIRMWARE_RP1`, `MBOX_RP1`, `COMMON_CLK_RP1_SDIO`, `BCM2712_IOMMU` | in use, not proven necessary | vanilla has its own RP1 path, untested here |
 | REBASE 1, kernel source and config | required | follows from the fork kernel |
 | REBASE 2, module list filter | a consequence | exists only because the kernel differs |
@@ -101,25 +119,22 @@ macb 1f00100000.ethernet end0: Link is Up - 1Gbps/Full
 
 ## Upstream state
 
-The driver is upstream. The missing piece is an overlay release that builds a U-Boot with it.
-
 | Where | State |
 |---|---|
-| [sbc-raspberrypi#33](https://github.com/siderolabs/sbc-raspberrypi/pull/33) | Renovate's U-Boot bump to v2026.07. Four of the overlay's seven U-Boot patches fail to apply: `0005` to `0007` (NVMe address translation) and `0008` (`rpi_arm64_defconfig`). Cannot merge as-is |
-| U-Boot v2026.10 | `09b1c0f9 nvme: Fix missing address translation for PCIe inbound access` does what `0006` and `0007` patch in. The overlay can likely drop those two |
-| [sbc-raspberrypi#88](https://github.com/siderolabs/sbc-raspberrypi/pull/88) | 14 out-of-tree U-Boot patches, including a BCM2712 PCIe driver. The maintainer wants them upstream first. The PCIe half now is |
-| [sbc-raspberrypi#97](https://github.com/siderolabs/sbc-raspberrypi/pull/97) | a 23-patch set the maintainer declined to carry |
-| [sbc-raspberrypi#93](https://github.com/siderolabs/sbc-raspberrypi/pull/93) | cleanup that unifies the Pi 5 into `rpi_generic`. Blocked on the above |
-| [sbc-raspberrypi#96](https://github.com/siderolabs/sbc-raspberrypi/issues/96) | the maintainer wants test reports on both D0 and D1 stepping before merging |
-| [#81](https://github.com/siderolabs/sbc-raspberrypi/issues/81), [#82](https://github.com/siderolabs/sbc-raspberrypi/issues/82), [#91](https://github.com/siderolabs/sbc-raspberrypi/issues/91) | Pi 5 ethernet, all on the vanilla RP1 path this build does not use |
+| [sbc-raspberrypi#117](https://github.com/siderolabs/sbc-raspberrypi/pull/117) | open. The one-patch fix for the D0 hang |
+| [sbc-raspberrypi#96](https://github.com/siderolabs/sbc-raspberrypi/issues/96) | open. The report of the D0 hang. The maintainer wants test reports on both D0 and D1 stepping before merging a fix |
+| [sbc-raspberrypi#88](https://github.com/siderolabs/sbc-raspberrypi/pull/88), [#97](https://github.com/siderolabs/sbc-raspberrypi/pull/97) | open. Sets of 14 and 23 out-of-tree U-Boot patches. The maintainers want such patches in upstream U-Boot first |
+| [sbc-raspberrypi#93](https://github.com/siderolabs/sbc-raspberrypi/pull/93) | open. Unifies the Pi 5 into `rpi_generic` |
+| [sbc-raspberrypi#90](https://github.com/siderolabs/sbc-raspberrypi/issues/90) | open. The fan |
+| [#82](https://github.com/siderolabs/sbc-raspberrypi/issues/82), [#91](https://github.com/siderolabs/sbc-raspberrypi/issues/91) | open. Pi 5 ethernet. Stock Talos carries a TX stall watchdog, and users on 1.13 and 1.14 still report stalls of 1 to 2 s |
 
-The path out: the overlay moves U-Boot to v2026.07 or later, rebases or drops its NVMe patches, and ships.
-Then someone boots an Image Factory `rpi_5` image from NVMe on both steppings. U-Boot needs only the NVMe to
-hand off to GRUB, not RP1 ethernet. See [FUTURE_WORK.md](../FUTURE_WORK.md).
+The path out: the overlay ships #117 or U-Boot 2027.01. Then someone boots an Image Factory `rpi_5` image from
+NVMe on both steppings. See [FUTURE_WORK.md](../FUTURE_WORK.md).
 
 ## Left to do after U-Boot is fixed
 
-- Boot the vanilla RP1 ethernet path here. Those three open issues are about it.
+- Boot the vanilla RP1 ethernet path here. The two open ethernet issues are about it.
+- Choose between a fan at full speed and this repo, until the PWM driver lands.
 - Turn Wi-Fi and Bluetooth off with `dtoverlay=disable-wifi` and `dtoverlay=disable-bt` through the overlay's
   `configTxtAppend`. The `.dtbo` files ship, but the official `config.txt` does not enable them.
 - The official `config.txt` sets `enable_uart=0` under `[pi5]`. Replace `configTxt` to get a debug console.
