@@ -20,7 +20,7 @@ on:
 
 jobs:
   renovate:
-    uses: yama6a/gha/.github/workflows/renovate.yaml@v2
+    uses: pontiki-ab/gha/.github/workflows/renovate.yaml@v2
     permissions:
       contents: read # Renovate uses RENOVATE_TOKEN, not GITHUB_TOKEN
     with:

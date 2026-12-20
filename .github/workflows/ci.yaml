@@ -18,15 +18,15 @@ jobs:
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: yama6a/gha/.github/actions/shell-checks@v2
+      - uses: pontiki-ab/gha/.github/actions/shell-checks@v2
 
   yaml:
     name: yaml
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: yama6a/gha/.github/actions/yaml-checks@v2
-      - uses: yama6a/gha/.github/actions/validate-renovate-config@v2
+      - uses: pontiki-ab/gha/.github/actions/yaml-checks@v2
+      - uses: pontiki-ab/gha/.github/actions/validate-renovate-config@v2
 
   main-is-green:
     name: main-is-green
