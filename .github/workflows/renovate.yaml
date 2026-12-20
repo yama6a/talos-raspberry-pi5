@@ -3,9 +3,9 @@ name: Renovate
 
 on:
   schedule:
-    # Opens PRs. A non-major PR turns on GitHub auto-merge and merges when CI passes. A major PR gets a
-    # Copilot backward-compatibility check.
-    - cron: "13 5 * * *"
+    # Opens PRs. A non-major PR turns on GitHub auto-merge and merges when CI passes. The weekly
+    # renovate-sweep session reviews major updates and package replacements.
+    - cron: "13 0 * * *"
   workflow_dispatch:
     inputs:
       logLevel:
@@ -23,7 +23,6 @@ jobs:
     uses: yama6a/gha/.github/workflows/renovate.yaml@v2
     permissions:
       contents: read # Renovate uses RENOVATE_TOKEN, not GITHUB_TOKEN
-      copilot-requests: write # only the Copilot CLI of the backward-compatibility check uses GITHUB_TOKEN
     with:
       log-level: ${{ inputs.logLevel || 'info' }}
       dry-run: ${{ inputs.dryRun || false }}
