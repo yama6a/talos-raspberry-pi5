@@ -82,9 +82,12 @@ anchor it edits and fails naming what upstream moved.
 
 - pkgs writes its kernel patches against vanilla kernel.org. Some are already in `raspberrypi/linux`, or
   collide with the fork's own fix for the same bug.
-- `lib/patch_gate.sh` dry-runs each patch. It applies what applies, skips only the slugs in
-  `kernel/patch-skip.txt`, and fails on anything else. So a pkgs bump that adds a patch this build cannot
-  apply stops the build and does not drop the fix.
+- `lib/patch_gate.sh` dry-runs each patch and does the first of these that fits:
+  1. The patch applies: apply it.
+  2. The patch applies in reverse, without fuzz: skip it, because the fork already has the same code.
+  3. `kernel/patch-skip.txt` names its slug: skip it.
+  4. Anything else: fail. So a pkgs bump that adds a patch this build cannot apply does not drop the fix.
+- `kernel/patch-skip.txt` is for fixes that the fork has in other code than pkgs.
 - The build runs the gate inside the pkgs toolchain container. Preflight runs the same script on the files
   the patches touch, so it fails first, on the PR.
 - A slug is the patch filename without its `NNNN-` prefix, because pkgs renumbers its files. A slug that

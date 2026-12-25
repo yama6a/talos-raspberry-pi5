@@ -52,8 +52,9 @@ kernel source of a build.
    done
    ```
 
-2. For each `CONFLICT`, grep the fork for a symbol the patch adds. Add the slug to `kernel/patch-skip.txt`
-   only when the fork already carries the fix.
+2. The build skips a `CONFLICT` on its own when the fork has exactly the same code. For every other one, grep the
+   fork for a symbol the patch adds. Add the slug to `kernel/patch-skip.txt` only when the fork already carries
+   the fix.
 
 ## Resolve the kernel by hand
 
@@ -107,10 +108,10 @@ Run this when `make resolve` finds no `raspberrypi/linux` commit for the version
 A patch that does not apply:
 
 1. Dry-run it by hand with `patch -p1 -N --dry-run` against the extracted tree.
-2. `Reversed (or previously applied)` means the fork already has the fix. Add the slug to
-   `kernel/patch-skip.txt`.
+2. `Reversed (or previously applied)` on some hunks means the fork has the fix in slightly different code. Check
+   the other hunks, then add the slug to `kernel/patch-skip.txt`.
 3. A real conflict means the patch needs a rebase onto the fork.
 
-`patch` defaults to fuzz 2. So a hunk that reports "applied" can still land on loose context. Read it.
+pkgs patches may apply with fuzz 2. So a hunk that reports "applied" can still land on loose context. Read it.
 
 To check for stale Hub credentials: `DOCKER_CONFIG=$(mktemp -d) docker pull alpine` bypasses them.
