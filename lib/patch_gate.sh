@@ -15,14 +15,20 @@ local_slugs="$3"
 slug=$(basename "$patch" .patch)
 case "$slug" in [0-9]*-*) slug=${slug#*-} ;; esac
 
-if patch -p1 -N --dry-run --silent < "$patch" > /dev/null 2>&1; then
-  patch -p1 -N < "$patch"
+listed() { [[ " $1 " == *" $slug "* ]]; }
+
+# No fuzz for our own patches: one that applies on loose context can still name a variable the kernel renamed.
+fuzz=2
+if listed "$local_slugs"; then fuzz=0; fi
+
+if patch -p1 -N -F "$fuzz" --dry-run --silent < "$patch" > /dev/null 2>&1; then
+  patch -p1 -N -F "$fuzz" < "$patch"
   echo "Applied patch $slug"
-elif echo "$local_slugs" | tr ' ' '\n' | grep -qxF "$slug"; then
+elif listed "$local_slugs"; then
   echo "FAILED: kernel/patches patch does not apply to raspberrypi/linux: $slug"
   echo "  rebase it onto the kernel commit in .cache/build-inputs.json, or drop it if the rpi tree has it now"
   exit 1
-elif echo "$skip" | tr ' ' '\n' | grep -qxF "$slug"; then
+elif listed "$skip"; then
   echo "Skipped patch $slug (kernel/patch-skip.txt)"
 else
   echo "FAILED: pkgs patch does not apply to raspberrypi/linux: $slug"

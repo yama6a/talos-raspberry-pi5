@@ -97,6 +97,8 @@ anchor it edits and fails naming what upstream moved.
   [kernel.md](kernel.md).
 - The build copies each one into pkgs' patch dir with a `9` prefix, so it applies after pkgs' own patches and
   through the same dry-run gate.
+- The gate allows no fuzz for them, so a patch whose context changed fails preflight. With fuzz it could still
+  apply and then break the compile.
 - A local patch is never skipped. When it stops applying, the build fails and names it. Rebase it onto the new
   kernel commit, or delete it once the rpi tree has the fix.
 - Its content is part of `kernel_key` and of the fingerprint. Adding or editing one rebuilds the kernel.

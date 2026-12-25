@@ -17,16 +17,16 @@ Signed-off-by: Marc Plano-Lesay <kernald@enoent.fr>
 
 --- a/drivers/net/ethernet/cadence/macb_main.c
 +++ b/drivers/net/ethernet/cadence/macb_main.c
-@@ -4971,6 +4971,13 @@
+@@ -4986,6 +4986,13 @@
 
- 	dev->netdev_ops = &macb_netdev_ops;
+ 	netdev->netdev_ops = &macb_netdev_ops;
 
 +	/* A PCIe-attached GEM can lose a TSTART write and stall its TX queue.
 +	 * ndo_tx_timeout recovers the queue, so shorten the netdev watchdog
 +	 * from the 5 s default to recover sooner.
 +	 */
 +	if (bp->caps & MACB_CAPS_PCIE_POSTED_WRITES)
-+		dev->watchdog_timeo = HZ;
++		netdev->watchdog_timeo = HZ;
 +
  	/* setup appropriated routines according to adapter type */
  	if (macb_is_gem(bp)) {
