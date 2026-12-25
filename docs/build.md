@@ -72,8 +72,8 @@ anchor it edits and fails naming what upstream moved.
    See [kernel.md](kernel.md).
 2. **Module list.** Talos's arm64 module list names drivers this config does not build, and `nvme` is built
    in. The build intersects the list with the real module tree.
-3. **Overlay port.** The community overlay targets older Talos machinery. The build bumps its machinery
-   dependency and patches `main.go` so it compiles.
+3. **Overlay port.** The community overlay pins an older version of Talos machinery, the Go module with the
+   overlay API. The build bumps it to this Talos version and checks that the overlay still compiles.
 
 - The Talos checkout edits are marked `assume-unchanged`. A dirty tree would stamp `-dirty` onto the OS
   version, and `talosctl` would then call a clean release "older than client".
