@@ -22,6 +22,7 @@ less maintenance. Use it. The audit of what upstream has caught up on is in
 - RP1 and BCM2712 south-bridge drivers, so the wired NIC, USB and GPIO work.
 - 4K kernel pages.
 - NVMe and PCIe built in.
+- PCIe Gen 3 on for the NVMe slot, with `dtparam=pciex1_gen=3`. See [PCIe Gen 3](#pcie-gen-3).
 - The Pi 5 boot chain on the EFI partition: U-Boot, `config.txt`, `bcm2712-rpi-5-b.dtb` and overlays.
 - Wi-Fi and Bluetooth off, with `dtoverlay=disable-wifi` and `dtoverlay=disable-bt`.
 - Energy Efficient Ethernet (EEE) off, with `dtparam=eee=off`. See [Network stalls](#network-stalls).
@@ -81,6 +82,21 @@ features:
 For a node that must recover without help, there is
 [nic-keeper](https://github.com/pontiki-ab/talos-raspberry-pi5-cluster/blob/main/lib/k8s/nic-keeper.yaml). It is
 a DaemonSet that pings the gateway and restarts the link when the pings fail.
+
+## PCIe Gen 3
+
+The image runs the NVMe slot at PCIe Gen 3, about twice the speed of the Pi 5's default, Gen 2. The setting comes
+from the [community overlay](https://github.com/talos-rpi5/sbc-raspberrypi5/pull/1), which provides `config.txt`.
+
+- Raspberry Pi [does not certify](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)
+  the Pi 5 for Gen 3 and warns that it can be unstable.
+- It stays on because it is stable on the boards it was tested on, Rev 1.0 and Rev 1.1. See
+  [#74](https://github.com/yama6a/talos-raspberry-pi5/issues/74).
+- If you see NVMe or PCIe errors in `talosctl dmesg`, please open an issue. Name your board revision, NVMe board
+  and drive.
+
+To go back to Gen 2, change `pciex1_gen=3` to `pciex1_gen=2` in `config.txt` on the EFI partition. Every Talos
+upgrade writes the file again, so repeat the change after each one.
 
 ## Build it yourself
 
