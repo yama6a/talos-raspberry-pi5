@@ -5,16 +5,16 @@ release ships a raw disk image for the first install and an installer image for 
 
 ## Why this exists
 
-- Talos publishes no Pi 5 image, and the official `rpi_5` overlay does not boot every Pi 5 from NVMe.
-- On Talos 1.14 its U-Boot has no BCM2712 PCIe driver, so it cannot read the disk the firmware loaded it from.
-  On Talos 1.15 it has the driver, but hangs on boards with the newer D0 version of the chip.
 - Stock Talos has no driver for the Pi 5 fan header, so it cannot control the fan.
+- The Pi 5 NIC can still stall for 1 to 2 s on stock Talos 1.15.0. The `raspberrypi/linux` kernel has the fix.
+- The official `rpi_5` overlay cannot boot a Pi 5 from NVMe on Talos 1.14. Talos 1.15.0 ships a fix, but nobody
+  has confirmed it on the final release.
 - This build pairs a `raspberrypi/linux` kernel, which has the fan driver, with the community overlay, whose
   U-Boot boots from NVMe.
 
-Booting from an SD card? The official overlay may work for you and costs far less maintenance. Use it. The
-audit of what upstream has caught up on is in [docs/upstream.md](docs/upstream.md), and the plan to retire this
-repo is in [FUTURE_WORK.md](FUTURE_WORK.md).
+Booting from an SD card, and fine with a fan at full speed? The official overlay may work for you and costs far
+less maintenance. Use it. The audit of what upstream has caught up on is in
+[docs/upstream.md](docs/upstream.md), and the plan to retire this repo is in [FUTURE_WORK.md](FUTURE_WORK.md).
 
 ## What is in the image
 

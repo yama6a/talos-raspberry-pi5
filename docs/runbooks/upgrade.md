@@ -48,7 +48,7 @@ is in [upgrade.md](../upgrade.md). Below, `$OLD` and `$NEW` are the pkgs refs of
 
    | `patch` says | Meaning | Do |
    |---|---|---|
-   | `Reversed (or previously applied)` on every hunk | the fork already has it | add the slug to `kernel/patch-skip.txt` with the reason |
+   | `Reversed (or previously applied)` on every hunk | the fork already has it | nothing. The build skips it. If preflight still fails on it, add the slug to `kernel/patch-skip.txt` with the reason |
    | applies cleanly | the fork lacks it | nothing. The build applies it |
    | some hunks fail | a real collision | read both sides. Fork has an equivalent: skip it. Fork lacks it: rebase the patch, or skip it and record what is lost |
    | applies `with fuzz` | the context did not match | treat it as a collision. Fuzz 2 can drop a hunk into a lookalike block |
@@ -58,12 +58,12 @@ is in [upgrade.md](../upgrade.md). Below, `$OLD` and `$NEW` are the pkgs refs of
 4. Re-check the reason behind every existing skip entry. The fork rebases, so a reason can go stale:
 
    ```
-   grep -n 'MACB_CAPS_PCIE_POSTED_WRITES\|MACB_CAPS_EEE' drivers/net/ethernet/cadence/macb.h
+   grep -n 'MACB_CAPS_PCIE_POSTED_WRITES' drivers/net/ethernet/cadence/macb.h
    grep -n 'queue_readl(queue, IMR)\|macb_tx_restart(queue);\|napi_schedule(&queue->napi_tx)' \
      drivers/net/ethernet/cadence/macb_main.c
    ```
 
-   Expected: both capability bits defined. In `macb_main.c`, an IMR read before each ring re-check in the
+   Expected: the capability bit is defined. In `macb_main.c`, an IMR read before each ring re-check in the
    NAPI poll, `macb_tx_restart()` called from `macb_tx_poll()`, and `macb_tx_timeout()` scheduling the TX
    poll. If the fork dropped its own TX-stall recovery, pkgs' watchdog patch is needed again and its skip
    entry is wrong.

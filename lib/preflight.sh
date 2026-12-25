@@ -224,16 +224,12 @@ keep_describe_clean() {
   git -C "$CHK/talos" update-index --assume-unchanged "$1"
 }
 
-# The overlay copies u-boot, config.txt and the dtbs onto the EFI partition. It targets older machinery, and a
-# newer Talos's overlay API added a ctx argument to every method, so it will not compile as-is.
+# The overlay copies u-boot, config.txt and the dtbs onto the EFI partition. It pins an older machinery, so build
+# it against the one from this Talos.
 port_overlay_to_machinery() {
   local osrc="$CHK/sbc-raspberrypi5/installers/rpi5/src"
   say "REBASE 3, port sbc-raspberrypi5 overlay to machinery ${MACHINERY_VERSION}"
   (cd "$osrc" && GOWORK=off GOFLAGS=-mod=mod go get "github.com/siderolabs/talos/pkg/machinery@${MACHINERY_VERSION}" && GOWORK=off go mod tidy)
-  perl -i -pe 's/adapter\.Execute\(&RpiInstaller\{\}\)/adapter.Execute(context.Background(), &RpiInstaller{})/' "$osrc/main.go"
-  perl -i -pe 's/func \(i \*RpiInstaller\) GetOptions\(extra/func (i *RpiInstaller) GetOptions(_ context.Context, extra/' "$osrc/main.go"
-  perl -i -pe 's/func \(i \*RpiInstaller\) Install\(options/func (i *RpiInstaller) Install(_ context.Context, options/' "$osrc/main.go"
-  grep -q '"context"' "$osrc/main.go" || perl -0pi -e 's/(import \(\n)/$1\t"context"\n/' "$osrc/main.go"
   (cd "$osrc" && GOWORK=off CGO_ENABLED=0 go build -o /dev/null .) || die "overlay does not compile against ${MACHINERY_VERSION}"
 }
 

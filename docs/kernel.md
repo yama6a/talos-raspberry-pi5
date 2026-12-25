@@ -76,9 +76,11 @@ build applies them is in [build.md](build.md#local-kernel-patches).
 
 ## Known limitation
 
-- The Pi 5 `macb` TX-stall wedge
-  ([sbc-raspberrypi#91](https://github.com/siderolabs/sbc-raspberrypi/issues/91)) is not fixed by a recent
-  kernel. The tree recovers from each stall, and the patch above shortens the recovery to about 1 s.
+- The Pi 5 NIC can stop sending while frames wait in its TX ring
+  ([sbc-raspberrypi#91](https://github.com/siderolabs/sbc-raspberrypi/issues/91)). The fork fixes the known cause
+  in [raspberrypi/linux#7667](https://github.com/raspberrypi/linux/pull/7667). One user ran that fix on one node
+  for 27 hours without a stall.
+- If a stall still happens, the kernel recovers from it, and the patch above shortens that to about 1 s.
 - The netdev watchdog checks a queue only after it stops, when the TX ring is full. A stall on a lightly
   loaded link can last longer than 1 s before the ring fills.
 - A recent kernel only makes it possible to turn EEE off, which is the mitigation. That is runtime config,
