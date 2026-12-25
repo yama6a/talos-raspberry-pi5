@@ -83,3 +83,6 @@ build applies them is in [build.md](build.md#local-kernel-patches).
 - Energy Efficient Ethernet (EEE) puts an idle link to sleep, and the NIC can stall when the link wakes up. The
   kernel turns it on by default, so the image turns it off with `dtparam=eee=off` in `config.txt`. The PHY then
   never offers EEE to the switch.
+- The Pi firmware turns fan control on only when it sees the fan spin at boot. When it misses the fan, the fan
+  runs at full speed. So `config.txt` also sets `dtparam=cooling_fan=on`. See
+  [#85](https://github.com/yama6a/talos-raspberry-pi5/issues/85).

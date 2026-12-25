@@ -113,8 +113,8 @@ Offline, no hardware. The checks run in a Linux container, because macOS cannot 
 
 - `xz -t` passes and the compressed size is plausible.
 - The raw image has the `EFI`, `BOOT` and `META` partitions. First boot creates `STATE` and `EPHEMERAL`.
-- The EFI partition holds `config.txt` with Wi-Fi, Bluetooth and EEE off, `u-boot.bin`, `bcm2712-rpi-5-b.dtb`
-  and both `.dtbo` overlays.
+- The EFI partition holds `config.txt` with Wi-Fi, Bluetooth and EEE off and the fan on, `u-boot.bin`,
+  `bcm2712-rpi-5-b.dtb` and both `.dtbo` overlays.
 - The installer UKI's `.uname` equals the kernel that was compiled.
 - The UKI's initrd holds both extensions.
 - Every library an extension binary needs is in the rootfs or in an extension. An extension tag can point at a

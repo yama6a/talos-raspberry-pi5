@@ -58,7 +58,8 @@ check_raw_image() {
   done
   grep -q "dtoverlay=disable-wifi" /e/config.txt && grep -q "dtoverlay=disable-bt" /e/config.txt \
     && echo "  config.txt disables wifi+bt" || { echo "  FAILED config.txt overlays"; fail=1; }
-  grep -qx "dtparam=eee=off" /e/config.txt && echo "  config.txt disables EEE" || { echo "  FAILED config.txt EEE"; fail=1; }
+  grep -qx "dtparam=eee=off,cooling_fan=on" /e/config.txt && echo "  config.txt disables EEE, enables the fan" \
+    || { echo "  FAILED config.txt EEE and fan"; fail=1; }
   umount /e; losetup -d "$LOOP"; rm -f "$RAW"
   exit $fail
 '; then
@@ -70,10 +71,10 @@ check_raw_image() {
 
 # An upgrade rewrites config.txt from the installer image, not from the raw image.
 check_installer_boot_config() {
-  if grep -q 'dtparam=eee=off' "$UKI_DIR/extra-options"; then
-    ok "installer: config.txt disables EEE"
+  if grep -q 'dtparam=eee=off,cooling_fan=on' "$UKI_DIR/extra-options"; then
+    ok "installer: config.txt disables EEE, enables the fan"
   else
-    bad "the installer image does not carry dtparam=eee=off, so an upgrade turns EEE back on"
+    bad "the installer image does not carry dtparam=eee=off,cooling_fan=on, so an upgrade drops both settings"
   fi
 }
 
