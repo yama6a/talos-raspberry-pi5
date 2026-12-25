@@ -58,7 +58,7 @@ Procedures, including resolving a kernel by hand, are in the [build runbook](run
   | Driver | What goes wrong with it |
   |---|---|
   | `MISC_RP1`, the mainline RP1 driver | it fails against the fork's DTBs, and that failure resets the board |
-  | `PCI_PWRCTRL`, the generic PCI slot power driver | the kernel skips the NVMe slot, so the NVMe is missing. `PCIE_QCOM` selects it, so that is off too |
+  | `PCI_PWRCTRL`, the generic PCI slot power driver | the kernel skips the NVMe slot, so the NVMe is missing. `PCIE_QCOM` and `PCI_PWRCTRL_TC9563` select it, so they are off too |
 
 - Talos puts only the modules named in its `hack/modules-arm64.txt` into the image. `PI_MODULES` in
   `lib/build.sh` adds the modules that only this config needs, and the build fails if one was not built.
