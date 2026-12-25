@@ -22,9 +22,8 @@ SRCSERVER_NAME="talos-srcserver" # local HTTP server for the (non-byte-stable) k
 SRCSERVER_PORT="8099"
 # renovate: datasource=docker
 SRCSERVER_IMAGE="nginx:alpine"
-# Talos ships only listed modules. rp1-adc is the fragment's `=m` driver. qed needs crc8, which is a module here
-# because the fragment turns off PCIE_QCOM, the driver that builds it in.
-PI_MODULES=(kernel/drivers/hwmon/rp1-adc.ko kernel/lib/crc/crc8.ko)
+# Talos ships only listed modules. rp1-adc is the fragment's `=m` driver.
+PI_MODULES=(kernel/drivers/hwmon/rp1-adc.ko)
 
 # ---- state ----
 # GMAKE, TALOS_MK, CHK, PKGS_PATCH_SKIP, SRCDIR, KSHA256, KSHA512, BAKEINS and BAKEOUTS come from preflight.sh.

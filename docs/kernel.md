@@ -52,13 +52,10 @@ Procedures, including resolving a kernel by hand, are in the [build runbook](run
 - `kernel/pi5-rpi.fragment` layers over pkgs' stock arm64 config. `make olddefconfig` fills in the rest.
 - Most of its lines only restate what stock already sets. The build re-checks every `=y` and `=m` line after
   `olddefconfig`, so an upstream config change cannot drop a driver without failing the build.
-- It turns off two drivers that stock builds and that break the boot from linux 6.18.65 on. The build also
-  re-checks every `is not set` line.
-
-  | Driver | What goes wrong with it |
-  |---|---|
-  | `MISC_RP1`, the mainline RP1 driver | it fails against the fork's DTBs, and that failure resets the board |
-  | `PCI_PWRCTRL`, the generic PCI slot power driver | the kernel skips the NVMe slot, so the NVMe is missing. `PCIE_QCOM` and `PCI_PWRCTRL_TC9563` select it, so they are off too |
+- It turns off `MISC_RP1`, the mainline RP1 driver that stock builds. The driver fails against the fork's DTBs,
+  and from linux 6.18.65 on that failure resets the board. The build also re-checks every `is not set` line.
+- The build merges the fragment after the pkgs patches, because a patch can add a config symbol. The build log
+  lists every stock setting that this kernel changes, under `stock settings this kernel changes`.
 
 - Talos puts only the modules named in its `hack/modules-arm64.txt` into the image. `PI_MODULES` in
   `lib/build.sh` adds the modules that only this config needs, and the build fails if one was not built.

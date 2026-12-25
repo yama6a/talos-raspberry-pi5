@@ -2,7 +2,7 @@
 # with `make olddefconfig` against the raspberrypi/linux source. Symbol names come from that tree's
 # arch/arm64/configs/bcm2712_defconfig.
 #
-# Only the RP1 block, the PCI slot power block and the NVMe line below actually differ from the stock Talos
+# Only the RP1 block, MISC_RP1, the RP1 sensor and the NVMe line below actually differ from the stock Talos
 # config. Everything else is an assertion: stock already sets it, and we re-state it so an upstream config
 # change cannot drop it silently. Every `=y` and `=m` line here is re-checked after olddefconfig, so an unmet
 # dependency fails the build early rather than shipping a kernel that quietly lost a driver. Every `is not
@@ -26,16 +26,6 @@ CONFIG_PWM_RP1=y
 # fork's DTBs. From linux 6.18.65 its failure path resets the board, so the node boot-loops. See #74.
 # bcm2712_defconfig leaves it off too.
 # CONFIG_MISC_RP1 is not set
-
-# Stock Talos builds the generic PCI slot power driver. With it, the kernel does not scan a slot that has a
-# supply in the DTB until that driver has powered it. The fork's DTBs give the NVMe slot such a supply from
-# linux 6.18.65 on. pcie-brcmstb powers the slot itself, during the scan, so it finds no link and drops the
-# NVMe. See #74. bcm2712_defconfig leaves the driver off too. PCIE_QCOM and the TC9563 switch driver select it,
-# so those go as well.
-# CONFIG_PCIE_QCOM is not set
-# CONFIG_PCI_PWRCTRL_GENERIC is not set
-# CONFIG_PCI_PWRCTRL_TC9563 is not set
-# CONFIG_PCI_PWRCTRL is not set
 
 # Rest of the RP1 and BCM2712 bring-up, already set by stock Talos. Asserted alongside the six above so a
 # partial regression is as loud as a total one.
