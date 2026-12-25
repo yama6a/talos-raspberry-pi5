@@ -14,7 +14,7 @@ MIN_BYTES=50000000         # a plausible compressed image is between these two
 MAX_BYTES=600000000
 
 # ---- state ----
-UKI_DIR="" # set by extract_uki, read by check_kernel_and_extensions
+UKI_DIR="" # set by extract_installer_files, read by the checks on the installer
 # Talos's own initramfs before the imager adds extensions. zstd despite the name. Set after load_inputs.
 BASE_INITRAMFS=""
 
@@ -24,8 +24,9 @@ assert_image_built() {
   [ -f "$IMAGE_FILE" ] || die "missing ${IMAGE_FILE}, run: make build"
 }
 
-# The installer boots from a UKI: one EFI file with the kernel, initrd and cmdline.
-extract_uki() {
+# The UKI is one EFI file with the kernel, initrd and cmdline. extra-options holds what the installer adds to
+# config.txt on an upgrade.
+extract_installer_files() {
   UKI_DIR="$BUILD_DIR/uki"
   rm -rf "$UKI_DIR"
   mkdir -p "$UKI_DIR"
@@ -36,6 +37,7 @@ extract_uki() {
   local cid
   cid="$(docker create "$INSTALLER_IMG" sh)"
   docker cp "$cid:/usr/install/arm64/vmlinuz.efi" "$UKI_DIR/vmlinuz.efi" > /dev/null 2>&1
+  docker cp "$cid:/overlay/extra-options" "$UKI_DIR/extra-options" > /dev/null 2>&1
   docker rm "$cid" > /dev/null
   chmod 644 "$UKI_DIR/vmlinuz.efi" 2> /dev/null
   return 0
@@ -56,12 +58,22 @@ check_raw_image() {
   done
   grep -q "dtoverlay=disable-wifi" /e/config.txt && grep -q "dtoverlay=disable-bt" /e/config.txt \
     && echo "  config.txt disables wifi+bt" || { echo "  FAILED config.txt overlays"; fail=1; }
+  grep -qx "dtparam=eee=off" /e/config.txt && echo "  config.txt disables EEE" || { echo "  FAILED config.txt EEE"; fail=1; }
   umount /e; losetup -d "$LOOP"; rm -f "$RAW"
   exit $fail
 '; then
     ok "raw image: integrity, size, partition layout, Pi 5 boot bits"
   else
     bad "raw image validation failed (see above)"
+  fi
+}
+
+# An upgrade rewrites config.txt from the installer image, not from the raw image.
+check_installer_boot_config() {
+  if grep -q 'dtparam=eee=off' "$UKI_DIR/extra-options"; then
+    ok "installer: config.txt disables EEE"
+  else
+    bad "the installer image does not carry dtparam=eee=off, so an upgrade turns EEE back on"
   fi
 }
 
@@ -151,8 +163,9 @@ load_meta
 assert_image_built
 
 say "OFFLINE VALIDATION"
-extract_uki
+extract_installer_files
 check_raw_image
+check_installer_boot_config
 check_kernel_and_extensions
 check_extension_libraries
 
