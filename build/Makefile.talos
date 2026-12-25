@@ -27,6 +27,12 @@ SBCOVERLAY_TAG = $(shell cd $(CHECKOUTS)/sbc-raspberrypi5 && git describe --tag 
 # only the first when you want two.
 EXTENSION_FLAGS = $(foreach e,$(EXTENSIONS),--system-extension-image=$(e))
 
+# The option adds a line to config.txt. The imager writes it into the raw image, and also stores it in the
+# installer image, which rewrites config.txt on every upgrade.
+OVERLAY_FLAGS = --overlay-name=rpi5 \
+	--overlay-image=$(REGISTRY)/$(REGISTRY_USERNAME)/sbc-raspberrypi5:$(SBCOVERLAY_TAG) \
+	--overlay-option=configTxtAppend=dtparam=eee=off
+
 .PHONY: checkouts
 # Always a fresh clone: the build mutates these trees (kernel source swap, module list filter, overlay port),
 # so reusing one would double-apply. pkgs and the overlay are cloned in full because `git describe` needs the
@@ -76,15 +82,13 @@ installer:
 		$(MAKE) REGISTRY=$(REGISTRY) USERNAME=$(REGISTRY_USERNAME) PUSH=true \
 			PKG_KERNEL=$(REGISTRY)/$(REGISTRY_USERNAME)/kernel:$(PKGS_TAG) \
 			INSTALLER_ARCH=arm64 PLATFORM=linux/arm64 \
-			IMAGER_ARGS="--overlay-name=rpi5 --overlay-image=$(REGISTRY)/$(REGISTRY_USERNAME)/sbc-raspberrypi5:$(SBCOVERLAY_TAG) $(EXTENSION_FLAGS)" \
+			IMAGER_ARGS="$(OVERLAY_FLAGS) $(EXTENSION_FLAGS)" \
 			kernel initramfs imager installer-base installer && \
 		docker run --rm -t --network host -v ./_out:/out -v /dev:/dev --privileged \
 			$(REGISTRY)/$(REGISTRY_USERNAME)/imager:$(TALOS_TAG) \
 			rpi5 --arch arm64 \
 			--base-installer-image="$(REGISTRY)/$(REGISTRY_USERNAME)/installer:$(TALOS_TAG)" \
-			--overlay-name="rpi5" \
-			--overlay-image="$(REGISTRY)/$(REGISTRY_USERNAME)/sbc-raspberrypi5:$(SBCOVERLAY_TAG)" \
-			$(EXTENSION_FLAGS)
+			$(OVERLAY_FLAGS) $(EXTENSION_FLAGS)
 
 .PHONY: print-tags
 # lib/build.sh reads these back after the checkouts exist.

@@ -83,5 +83,6 @@ build applies them is in [build.md](build.md#local-kernel-patches).
 - If a stall still happens, the kernel recovers from it, and the patch above shortens that to about 1 s.
 - The netdev watchdog checks a queue only after it stops, when the TX ring is full. A stall on a lightly
   loaded link can last longer than 1 s before the ring fills.
-- A recent kernel only makes it possible to turn EEE off, which is the mitigation. That is runtime config,
-  so this image cannot carry it.
+- Energy Efficient Ethernet (EEE) puts an idle link to sleep, and the NIC can stall when the link wakes up. The
+  kernel turns it on by default, so the image turns it off with `dtparam=eee=off` in `config.txt`. The PHY then
+  never offers EEE to the switch.

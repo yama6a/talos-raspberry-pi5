@@ -24,6 +24,7 @@ less maintenance. Use it. The audit of what upstream has caught up on is in
 - NVMe and PCIe built in.
 - The Pi 5 boot chain on the EFI partition: U-Boot, `config.txt`, `bcm2712-rpi-5-b.dtb` and overlays.
 - Wi-Fi and Bluetooth off, with `dtoverlay=disable-wifi` and `dtoverlay=disable-bt`.
+- Energy Efficient Ethernet (EEE) off, with `dtparam=eee=off`. See [Network stalls](#network-stalls).
 - Two system extensions: `iscsi-tools`, because Longhorn needs `iscsid`, and `util-linux-tools` for `fstrim`.
 
 ## Install
@@ -52,6 +53,34 @@ talosctl upgrade --nodes <node-ip> --image ghcr.io/yama6a/talos-raspberry-pi5:vX
 - Pin `vX.Y.Z@sha256:...` and let Renovate bump the digest. The tag scheme is in
   [docs/releases.md](docs/releases.md).
 - Before moving to a new Talos minor, read [docs/upgrade.md](docs/upgrade.md).
+
+## Network stalls
+
+The Pi 5 NIC, `end0`, can stop sending or lose its link. The image already does this about it:
+
+- Its kernel has the [fix for the known cause of send stalls](https://github.com/raspberrypi/linux/pull/7667).
+- EEE is off. EEE puts an idle link to sleep to save power, and the NIC can stall when the link wakes up. With the
+  image's `config.txt`, `ethtool` cannot turn it back on.
+
+If you still see stalls, add this document to the machine config. It turns off the offloads that build large
+frames, and makes the NIC's queues as long as the hardware allows. It costs some CPU at high throughput.
+
+```yaml
+apiVersion: v1alpha1
+kind: EthernetConfig
+name: end0
+rings:
+  rx: 8192
+  tx: 4096
+features:
+  tx-tcp-segmentation: false
+  tx-generic-segmentation: false
+  rx-gro: false
+```
+
+For a node that must recover without help, there is
+[nic-keeper](https://github.com/pontiki-ab/talos-raspberry-pi5-cluster/blob/main/lib/k8s/nic-keeper.yaml). It is
+a DaemonSet that pings the gateway and restarts the link when the pings fail.
 
 ## Build it yourself
 
