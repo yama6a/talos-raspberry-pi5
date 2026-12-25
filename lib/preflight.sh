@@ -179,16 +179,19 @@ replay_kernel_patches() {
 }
 
 # Merge the fragment, reconcile with olddefconfig, then verify every bake-in and bake-out before compiling, so an unmet
-# dependency fails in seconds rather than after a 40-minute build.
+# dependency fails in seconds rather than after a 40-minute build. This is a step of its own after the patch loop,
+# because olddefconfig drops a symbol whose Kconfig entry a pkgs patch has not added yet.
 inject_config_merge() {
   python3 - "$CHK/pkgs/kernel/build/pkg.yaml" "$BAKEINS" "$BAKEOUTS" << 'PY'
 import sys
 p,bakeins,bakeouts=sys.argv[1],sys.argv[2].split(),sys.argv[3].split()
 s=open(p).read()
-anchor="        cp -v /pkg/config-${CARCH} .config\n        cp -v /pkg/certs/* certs/\n"
+anchor="    build:\n      {{ if .BUILD_ARG_KERNEL_TARGET }}\n"
 checks=" \\\n            ".join(bakeins)
 offchecks=" \\\n            ".join(bakeouts)
-block=anchor+f'''        if [ "${{CARCH}}" = "arm64" ] && [ -f /pkg/pi5-rpi.fragment ]; then
+block=f'''      - |
+        cd /src
+        if [ "${{CARCH}}" = "arm64" ] && [ -f /pkg/pi5-rpi.fragment ]; then
           cat /pkg/pi5-rpi.fragment >> .config
           make ARCH="${{ARCH}}" LLVM=1 olddefconfig
           for s in \\
@@ -200,10 +203,12 @@ block=anchor+f'''        if [ "${{CARCH}}" = "arm64" ] && [ -f /pkg/pi5-rpi.frag
             if grep -q "^$s=" .config; then echo "BAKE-OUT SET: $s"; exit 1; fi
           done
           echo ">> Pi 5 kernel config reconciled and bake-ins verified"
+          echo ">> stock settings this kernel changes:"
+          grep -E '^CONFIG_[A-Z0-9_]+=' /pkg/config-arm64 | grep -vxFf .config || true
         fi
 '''
 assert anchor in s, "kernel/build/pkg.yaml anchor not found (upstream changed?)"
-open(p,"w").write(s.replace(anchor, block, 1))
+open(p,"w").write(s.replace(anchor, block+anchor, 1))
 PY
 }
 

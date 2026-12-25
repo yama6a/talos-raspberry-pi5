@@ -31,7 +31,7 @@ EXTENSION_FLAGS = $(foreach e,$(EXTENSIONS),--system-extension-image=$(e))
 # installer image, which rewrites config.txt on every upgrade.
 OVERLAY_FLAGS = --overlay-name=rpi5 \
 	--overlay-image=$(REGISTRY)/$(REGISTRY_USERNAME)/sbc-raspberrypi5:$(SBCOVERLAY_TAG) \
-	--overlay-option=configTxtAppend=dtparam=eee=off
+	--overlay-option=configTxtAppend=dtparam=eee=off,cooling_fan=on
 
 .PHONY: checkouts
 # Always a fresh clone: the build mutates these trees (kernel source swap, module list filter, overlay port),

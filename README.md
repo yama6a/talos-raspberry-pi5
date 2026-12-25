@@ -26,6 +26,7 @@ less maintenance. Use it. The audit of what upstream has caught up on is in
 - The Pi 5 boot chain on the EFI partition: U-Boot, `config.txt`, `bcm2712-rpi-5-b.dtb` and overlays.
 - Wi-Fi and Bluetooth off, with `dtoverlay=disable-wifi` and `dtoverlay=disable-bt`.
 - Energy Efficient Ethernet (EEE) off, with `dtparam=eee=off`. See [Network stalls](#network-stalls).
+- Fan control always on, with `dtparam=cooling_fan=on`. See [docs/kernel.md](docs/kernel.md).
 - Two system extensions: `iscsi-tools`, because Longhorn needs `iscsid`, and `util-linux-tools` for `fstrim`.
 
 ## Install
