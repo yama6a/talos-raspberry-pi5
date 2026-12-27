@@ -73,7 +73,7 @@ assert_patch_skips_exist() {
   done)"
   while read -r slug; do
     [ -n "$slug" ] || continue
-    printf '%s\n' "$slugs" | grep -qxF "$slug" && continue
+    grep -qxF "$slug" <<< "$slugs" && continue
     die "kernel/patch-skip.txt names a patch that pkgs ${PKGS_DESC} does not have: '${slug}'. Either pkgs dropped it, so
 delete the entry, or pkgs reworded its subject, so update the entry to whichever of these is the same patch:
 ${slugs}"
