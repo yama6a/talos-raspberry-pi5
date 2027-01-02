@@ -18,15 +18,15 @@ jobs:
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pontiki-ab/gha/.github/actions/shell-checks@f24bd599b11c086fde5162e8d565be9c7029e945 # v2.9.0
+      - uses: pontiki-ab/gha/.github/actions/shell-checks@830c19c821b243da10277b22b9edc3fffa51113a # v2.15.0
 
   yaml:
     name: yaml
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pontiki-ab/gha/.github/actions/yaml-checks@f24bd599b11c086fde5162e8d565be9c7029e945 # v2.9.0
-      - uses: pontiki-ab/gha/.github/actions/validate-renovate-config@f24bd599b11c086fde5162e8d565be9c7029e945 # v2.9.0
+      - uses: pontiki-ab/gha/.github/actions/yaml-checks@830c19c821b243da10277b22b9edc3fffa51113a # v2.15.0
+      - uses: pontiki-ab/gha/.github/actions/validate-renovate-config@830c19c821b243da10277b22b9edc3fffa51113a # v2.15.0
 
   main-is-green:
     name: main-is-green
